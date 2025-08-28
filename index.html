@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Insights Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.8.0/Recharts.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/umd/lucide.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+        const { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line, PieChart, Pie, Cell, ResponsiveContainer, Area, AreaChart } = Recharts;
+        const { TrendingUp, TrendingDown, DollarSign, Users, Package, MapPin } = lucide;
+
+        const SalesDashboard = () => {
+            // Sample sales data (simulating SQL query results)
+            const salesData = [
+                { month: 'Jan', revenue: 125000, units: 450, customers: 280 },
+                { month: 'Feb', revenue: 138000, units: 520, customers: 310 },
+                { month: 'Mar', revenue: 142000, units: 580, customers: 340 },
+                { month: 'Apr', revenue: 156000, units: 620, customers: 380 },
+                { month: 'May', revenue: 168000, units: 680, customers: 420 },
+                { month: 'Jun', revenue: 175000, units: 720, customers: 450 },
+            ];
+
+            const regionalData = [
+                { region: 'North America', revenue: 450000, growth: 12.5, color: '#8884d8' },
+                { region: 'Europe', revenue: 320000, growth: 8.3, color: '#82ca9d' },
+                { region: 'Asia Pacific', revenue: 280000, growth: 15.2, color: '#ffc658' },
+                { region: 'Latin America', revenue: 180000, growth: 6.7, color: '#ff7c7c' },
+                { region: 'Middle East', revenue: 120000, growth: 9.4, color: '#8dd1e1' },
+            ];
+
+            const topProducts = [
+                { name: 'Premium Widget Pro', revenue: 180000, units: 1200, margin: 35.2 },
+                { name: 'Standard Widget', revenue: 145000, units: 2100, margin: 28.5 },
+                { name: 'Economy Widget', revenue: 120000, units: 3200, margin: 18.3 },
+                { name: 'Widget Accessories', revenue: 95000, units: 850, margin: 42.1 },
+                { name: 'Premium Service Package', revenue: 85000, units: 320, margin: 65.8 },
+            ];
+
+            const dailyTrend = [
+                { day: 'Mon', sales: 8500 }, { day: 'Tue', sales: 9200 },
+                { day: 'Wed', sales: 8800 }, { day: 'Thu', sales: 9600 },
+                { day: 'Fri', sales: 10200 }, { day: 'Sat', sales: 7800 },
+                { day: 'Sun', sales: 6400 }
+            ];
+
+            const [selectedPeriod, setSelectedPeriod] = useState('6months');
+            const [selectedRegion, setSelectedRegion] = useState('all');
+
+            // Calculate KPIs
+            const totalRevenue = salesData.reduce((sum, item) => sum + item.revenue, 0);
+            const totalUnits = salesData.reduce((sum, item) => sum + item.units, 0);
+            const totalCustomers = Math.max(...salesData.map(item => item.customers));
+            const avgOrderValue = totalRevenue / totalUnits;
+
+            const KPICard = ({ title, value, change, icon: Icon, trend }) => (
+                React.createElement('div', {
+                    className: "bg-white rounded-lg shadow-md p-6 border border-gray-200"
+                }, [
+                    React.createElement('div', {
+                        className: "flex items-center justify-between",
+                        key: 'header'
+                    }, [
+                        React.createElement('div', { key: 'content' }, [
+                            React.createElement('p', {
+                                className: "text-sm font-medium text-gray-600",
+                                key: 'title'
+                            }, title),
+                            React.createElement('p', {
+                                className: "text-2xl font-bold text-gray-900",
+                                key: 'value'
+                            }, value)
+                        ]),
+                        React.createElement('div', {
+                            className: `p-3 rounded-full ${trend === 'up' ? 'bg-green-100' : 'bg-red-100'}`,
+                            key: 'icon'
+                        }, React.createElement(Icon, {
+                            className: `w-6 h-6 ${trend === 'up' ? 'text-green-600' : 'text-red-600'}`
+                        }))
+                    ]),
+                    React.createElement('div', {
+                        className: "mt-4 flex items-center",
+                        key: 'footer'
+                    }, [
+                        React.createElement(trend === 'up' ? TrendingUp : TrendingDown, {
+                            className: `w-4 h-4 ${trend === 'up' ? 'text-green-500' : 'text-red-500'} mr-1`,
+                            key: 'trend-icon'
+                        }),
+                        React.createElement('span', {
+                            className: `text-sm font-medium ${trend === 'up' ? 'text-green-600' : 'text-red-600'}`,
+                            key: 'change'
+                        }, `${change}%`),
+                        React.createElement('span', {
+                            className: "text-sm text-gray-500 ml-2",
+                            key: 'label'
+                        }, "vs last period")
+                    ])
+                ])
+            );
+
+            return React.createElement('div', {
+                className: "min-h-screen bg-gray-50 p-6 font-sans"
+            }, React.createElement('div', {
+                className: "max-w-7xl mx-auto"
+            }, [
+                // Header
+                React.createElement('div', {
+                    className: "mb-8",
+                    key: 'header'
+                }, [
+                    React.createElement('h1', {
+                        className: "text-3xl font-bold text-gray-900 mb-2",
+                        key: 'title'
+                    }, "Sales Insights Dashboard"),
+                    React.createElement('p', {
+                        className: "text-gray-600",
+                        key: 'subtitle'
+                    }, "Business Analytics & Performance Metrics"),
+                    
+                    // Filters
+                    React.createElement('div', {
+                        className: "flex gap-4 mt-4",
+                        key: 'filters'
+                    }, [
+                        React.createElement('div', {
+                            className: "relative",
+                            key: 'period-filter'
+                        }, React.createElement('select', {
+                            value: selectedPeriod,
+                            onChange: (e) => setSelectedPeriod(e.target.value),
+                            className: "px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                        }, [
+                            React.createElement('option', { value: "6months", key: '6m' }, "Last 6 Months"),
+                            React.createElement('option', { value: "1year", key: '1y' }, "Last Year"),
+                            React.createElement('option', { value: "2years", key: '2y' }, "Last 2 Years")
+                        ])),
+                        
+                        React.createElement('div', {
+                            className: "relative",
+                            key: 'region-filter'
+                        }, React.createElement('select', {
+                            value: selectedRegion,
+                            onChange: (e) => setSelectedRegion(e.target.value),
+                            className: "px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none"
+                        }, [
+                            React.createElement('option', { value: "all", key: 'all' }, "All Regions"),
+                            React.createElement('option', { value: "na", key: 'na' }, "North America"),
+                            React.createElement('option', { value: "eu", key: 'eu' }, "Europe"),
+                            React.createElement('option', { value: "ap", key: 'ap' }, "Asia Pacific")
+                        ]))
+                    ])
+                ]),
+
+                // KPI Cards
+                React.createElement('div', {
+                    className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8",
+                    key: 'kpis'
+                }, [
+                    React.createElement(KPICard, {
+                        title: "Total Revenue",
+                        value: `$${(totalRevenue / 1000).toLocaleString()}K`,
+                        change: "12.5",
+                        icon: DollarSign,
+                        trend: "up",
+                        key: 'revenue'
+                    }),
+                    React.createElement(KPICard, {
+                        title: "Units Sold",
+                        value: totalUnits.toLocaleString(),
+                        change: "8.3",
+                        icon: Package,
+                        trend: "up",
+                        key: 'units'
+                    }),
+                    React.createElement(KPICard, {
+                        title: "Active Customers",
+                        value: totalCustomers.toLocaleString(),
+                        change: "15.2",
+                        icon: Users,
+                        trend: "up",
+                        key: 'customers'
+                    }),
+                    React.createElement(KPICard, {
+                        title: "Avg Order Value",
+                        value: `$${avgOrderValue.toFixed(0)}`,
+                        change: "6.7",
+                        icon: TrendingUp,
+                        trend: "up",
+                        key: 'aov'
+                    })
+                ]),
+
+                // Charts Row 1
+                React.createElement('div', {
+                    className: "grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8",
+                    key: 'charts1'
+                }, [
+                    // Revenue Trend
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'revenue-chart'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Revenue Trend"),
+                        React.createElement(ResponsiveContainer, {
+                            width: "100%",
+                            height: 300,
+                            key: 'chart'
+                        }, React.createElement(AreaChart, {
+                            data: salesData,
+                            margin: { top: 10, right: 30, left: 0, bottom: 0 }
+                        }, [
+                            React.createElement(CartesianGrid, { strokeDasharray: "3 3", key: 'grid' }),
+                            React.createElement(XAxis, { dataKey: "month", key: 'xaxis' }),
+                            React.createElement(YAxis, { key: 'yaxis' }),
+                            React.createElement(Tooltip, {
+                                formatter: (value) => [`$${value.toLocaleString()}`, 'Revenue'],
+                                key: 'tooltip'
+                            }),
+                            React.createElement(Area, {
+                                type: "monotone",
+                                dataKey: "revenue",
+                                stroke: "#8884d8",
+                                fill: "#8884d8",
+                                fillOpacity: 0.3,
+                                key: 'area'
+                            })
+                        ]))
+                    ]),
+
+                    // Regional Performance
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'regional-chart'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Regional Performance"),
+                        React.createElement(ResponsiveContainer, {
+                            width: "100%",
+                            height: 300,
+                            key: 'chart'
+                        }, React.createElement(PieChart, {}, [
+                            React.createElement(Pie, {
+                                data: regionalData,
+                                cx: "50%",
+                                cy: "50%",
+                                labelLine: false,
+                                label: ({ region, percent }) => `${region}: ${(percent * 100).toFixed(0)}%`,
+                                outerRadius: 120,
+                                fill: "#8884d8",
+                                dataKey: "revenue",
+                                key: 'pie'
+                            }, regionalData.map((entry, index) => 
+                                React.createElement(Cell, { key: `cell-${index}`, fill: entry.color })
+                            )),
+                            React.createElement(Tooltip, {
+                                formatter: (value, name) => [`$${value.toLocaleString()}`, name],
+                                key: 'tooltip'
+                            })
+                        ]))
+                    ])
+                ]),
+
+                // Charts Row 2
+                React.createElement('div', {
+                    className: "grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8",
+                    key: 'charts2'
+                }, [
+                    // Top Products
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'products-chart'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Top Products by Revenue"),
+                        React.createElement(ResponsiveContainer, {
+                            width: "100%",
+                            height: 300,
+                            key: 'chart'
+                        }, React.createElement(BarChart, {
+                            data: topProducts,
+                            margin: { top: 20, right: 30, left: 20, bottom: 5 }
+                        }, [
+                            React.createElement(CartesianGrid, { strokeDasharray: "3 3", key: 'grid' }),
+                            React.createElement(XAxis, {
+                                dataKey: "name",
+                                angle: -45,
+                                textAnchor: "end",
+                                height: 80,
+                                interval: 0,
+                                key: 'xaxis'
+                            }),
+                            React.createElement(YAxis, { key: 'yaxis' }),
+                            React.createElement(Tooltip, {
+                                formatter: (value) => [`$${value.toLocaleString()}`, 'Revenue'],
+                                key: 'tooltip'
+                            }),
+                            React.createElement(Bar, { dataKey: "revenue", fill: "#82ca9d", key: 'bar' })
+                        ]))
+                    ]),
+
+                    // Daily Sales Trend
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'daily-chart'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Daily Sales Pattern"),
+                        React.createElement(ResponsiveContainer, {
+                            width: "100%",
+                            height: 300,
+                            key: 'chart'
+                        }, React.createElement(LineChart, {
+                            data: dailyTrend,
+                            margin: { top: 5, right: 30, left: 20, bottom: 5 }
+                        }, [
+                            React.createElement(CartesianGrid, { strokeDasharray: "3 3", key: 'grid' }),
+                            React.createElement(XAxis, { dataKey: "day", key: 'xaxis' }),
+                            React.createElement(YAxis, { key: 'yaxis' }),
+                            React.createElement(Tooltip, {
+                                formatter: (value) => [`$${value.toLocaleString()}`, 'Sales'],
+                                key: 'tooltip'
+                            }),
+                            React.createElement(Line, {
+                                type: "monotone",
+                                dataKey: "sales",
+                                stroke: "#ffc658",
+                                strokeWidth: 3,
+                                key: 'line'
+                            })
+                        ]))
+                    ])
+                ]),
+
+                // Detailed Tables
+                React.createElement('div', {
+                    className: "grid grid-cols-1 lg:grid-cols-2 gap-6",
+                    key: 'tables'
+                }, [
+                    // Regional Details
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'regional-table'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Regional Growth Analysis"),
+                        React.createElement('div', {
+                            className: "overflow-x-auto",
+                            key: 'table-container'
+                        }, React.createElement('table', {
+                            className: "w-full text-sm"
+                        }, [
+                            React.createElement('thead', { key: 'thead' }, React.createElement('tr', {
+                                className: "border-b border-gray-200"
+                            }, [
+                                React.createElement('th', { className: "text-left py-2", key: 'region' }, "Region"),
+                                React.createElement('th', { className: "text-right py-2", key: 'revenue' }, "Revenue"),
+                                React.createElement('th', { className: "text-right py-2", key: 'growth' }, "Growth")
+                            ])),
+                            React.createElement('tbody', { key: 'tbody' }, 
+                                regionalData.map((region, index) => 
+                                    React.createElement('tr', {
+                                        key: index,
+                                        className: "border-b border-gray-100 last:border-0"
+                                    }, [
+                                        React.createElement('td', { className: "py-3 flex items-center", key: 'region' }, [
+                                            React.createElement(MapPin, { className: "w-4 h-4 mr-2 text-gray-500", key: 'icon' }),
+                                            region.region
+                                        ]),
+                                        React.createElement('td', {
+                                            className: "text-right py-3 font-medium",
+                                            key: 'revenue'
+                                        }, `$${(region.revenue / 1000).toLocaleString()}K`),
+                                        React.createElement('td', { className: "text-right py-3", key: 'growth' },
+                                            React.createElement('span', {
+                                                className: `px-2 py-1 rounded text-xs font-medium ${
+                                                    region.growth > 10 ? 'bg-green-100 text-green-800' : 
+                                                    region.growth > 5 ? 'bg-yellow-100 text-yellow-800' : 
+                                                    'bg-red-100 text-red-800'
+                                                }`
+                                            }, `+${region.growth}%`)
+                                        )
+                                    ])
+                                )
+                            )
+                        ]))
+                    ]),
+
+                    // Product Performance
+                    React.createElement('div', {
+                        className: "bg-white rounded-lg shadow-md p-6 border border-gray-200",
+                        key: 'products-table'
+                    }, [
+                        React.createElement('h3', {
+                            className: "text-lg font-semibold text-gray-900 mb-4",
+                            key: 'title'
+                        }, "Product Performance Metrics"),
+                        React.createElement('div', {
+                            className: "overflow-x-auto",
+                            key: 'table-container'
+                        }, React.createElement('table', {
+                            className: "w-full text-sm"
+                        }, [
+                            React.createElement('thead', { key: 'thead' }, React.createElement('tr', {
+                                className: "border-b border-gray-200"
+                            }, [
+                                React.createElement('th', { className: "text-left py-2", key: 'product' }, "Product"),
+                                React.createElement('th', { className: "text-right py-2", key: 'units' }, "Units"),
+                                React.createElement('th', { className: "text-right py-2", key: 'margin' }, "Margin")
+                            ])),
+                            React.createElement('tbody', { key: 'tbody' }, 
+                                topProducts.slice(0, 4).map((product, index) => 
+                                    React.createElement('tr', {
+                                        key: index,
+                                        className: "border-b border-gray-100 last:border-0"
+                                    }, [
+                                        React.createElement('td', { className: "py-3 flex items-center", key: 'product' }, [
+                                            React.createElement(Package, { className: "w-4 h-4 mr-2 text-gray-500", key: 'icon' }),
+                                            React.createElement('span', { className: "truncate max-w-32", key: 'name' }, product.name)
+                                        ]),
+                                        React.createElement('td', {
+                                            className: "text-right py-3 font-medium",
+                                            key: 'units'
+                                        }, product.units.toLocaleString()),
+                                        React.createElement('td', { className: "text-right py-3", key: 'margin' },
+                                            React.createElement('span', {
+                                                className: `px-2 py-1 rounded text-xs font-medium ${
+                                                    product.margin > 40 ? 'bg-green-100 text-green-800' : 
+                                                    product.margin > 25 ? 'bg-yellow-100 text-yellow-800' : 
+                                                    'bg-orange-100 text-orange-800'
+                                                }`
+                                            }, `${product.margin.toFixed(1)}%`)
+                                        )
+                                    ])
+                                )
+                            )
+                        ]))
+                    ])
+                ]),
+
+                // Footer
+                React.createElement('div', {
+                    className: "mt-8 text-center text-sm text-gray-500",
+                    key: 'footer'
+                }, React.createElement('p', {}, `Sales data updated in real-time • Last refresh: ${new Date().toLocaleString()}`))
+            ]));
+        };
+
+        // Render the app
+        ReactDOM.render(React.createElement(SalesDashboard), document.getElementById('root'));
+    </script>
+</body>
+</html>
